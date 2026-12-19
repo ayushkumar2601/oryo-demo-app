@@ -21,7 +21,7 @@ class WebhookEvent:
 
 def parse_inr_to_paise(amount_inr: str) -> int:
     """Convert a decimal INR string (e.g. '19.99') into integer paise."""
-    return int(float(amount_inr) * 100)
+    return round(float(amount_inr) * 100)
 
 
 class SettlementWorker:
@@ -32,24 +32,27 @@ class SettlementWorker:
 
     def process_webhook(self, event: WebhookEvent) -> bool:
         """Credit the merchant once per event_id. Returns True if credited, False if skipped."""
+        # Simulate signature verification / ledger lookup delay.
+        time.sleep(0.02)
+
+        amount_paise = parse_inr_to_paise(event.amount_inr)
+        if amount_paise <= 0:
+            raise ValueError("Settlement amount must be positive.")
+
+        if event.simulate_downstream_failure:
+            raise RuntimeError("Downstream settlement gateway timed out.")
+
         conn = self.ledger.connect()
         try:
-            existing = conn.execute(
-                "SELECT status FROM processed_events WHERE event_id = ?",
-                (event.event_id,),
-            ).fetchone()
-            if existing is not None and existing[0] == "succeeded":
+            cur = conn.execute(
+                """
+                INSERT OR IGNORE INTO processed_events (event_id, merchant_id, amount_paise, status)
+                VALUES (?, ?, ?, 'succeeded')
+                """,
+                (event.event_id, event.merchant_id, amount_paise),
+            )
+            if cur.rowcount == 0:
                 return False
-
-            # Simulate signature verification / ledger lookup delay.
-            time.sleep(0.02)
-
-            amount_paise = parse_inr_to_paise(event.amount_inr)
-            if amount_paise <= 0:
-                raise ValueError("Settlement amount must be positive.")
-
-            if event.simulate_downstream_failure:
-                raise RuntimeError("Downstream settlement gateway timed out.")
 
             conn.execute(
                 """
@@ -59,16 +62,6 @@ class SettlementWorker:
                     SET balance_paise = accounts.balance_paise + excluded.balance_paise
                 """,
                 (event.merchant_id, amount_paise),
-            )
-            conn.commit()
-
-            conn.execute(
-                """
-                INSERT INTO processed_events (event_id, merchant_id, amount_paise, status)
-                VALUES (?, ?, ?, 'succeeded')
-                ON CONFLICT(event_id) DO UPDATE SET status = 'succeeded'
-                """,
-                (event.event_id, event.merchant_id, amount_paise),
             )
             conn.commit()
             return True

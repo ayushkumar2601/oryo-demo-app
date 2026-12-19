@@ -37,6 +37,19 @@ class LedgerDB:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS refunds (
+                    refund_id TEXT PRIMARY KEY,
+                    event_id TEXT NOT NULL,
+                    merchant_id TEXT NOT NULL,
+                    gross_paise INTEGER NOT NULL,
+                    fee_rebate_paise INTEGER NOT NULL,
+                    net_debit_paise INTEGER NOT NULL,
+                    status TEXT NOT NULL CHECK (status IN ('refunded', 'rejected'))
+                )
+                """
+            )
             conn.commit()
 
     def seed_account(self, merchant_id: str, initial_paise: int = 0) -> None:

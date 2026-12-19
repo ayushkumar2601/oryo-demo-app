@@ -1,10 +1,11 @@
-# Payflow Settlement Worker (`oryo-demo-app`)
+# Payflow Settlement & Refund Worker (`oryo-demo-app`)
 
-Minimal SQLite-backed payment webhook settlement worker used to test **Oryo** shared project memory across independent coding agents (**Kiro** <-> **Antigravity** / **Gemini CLI**).
+Minimal SQLite-backed payment webhook settlement & refund engine used to demonstrate **Oryo** shared project memory across independent coding agents (**Kiro** <-> **Antigravity** / **Gemini CLI**).
 
 ## Problem Summary
 
-Webhook deliveries from our payment gateway are failing idempotency and precision checks under concurrent workers and retry scenarios.
+- `worker.py` (`SettlementWorker`) — shipped v1 webhook idempotency & paise conversion (`5` passing tests).
+- `refunds.py` (`RefundProcessor`) — new v2 merchant refund processor with open precision (`calculate_fee_rebate_paise`) and concurrent SQLite overdraft race conditions (`3` failing tests).
 
 ## Running Tests
 
