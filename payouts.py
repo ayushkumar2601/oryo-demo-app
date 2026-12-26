@@ -21,8 +21,7 @@ def calculate_tds_paise(gross_paise: int, tds_rate_pct: str) -> int:
     """Calculate TDS in integer paise using Decimal ROUND_HALF_UP."""
     if gross_paise <= 0:
         return 0
-    exact = (Decimal(gross_paise) * Decimal(str(tds_rate_pct))) / Decimal("100")
-    return int(exact.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    return int(float(gross_paise) * float(tds_rate_pct) / 100.0)
 
 
 class PayoutProcessor:
