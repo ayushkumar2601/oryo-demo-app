@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "oryo": {
+      "command": "/Users/ayush/Desktop/Projects/oryo-buildathon/Oryo/.venv/bin/oryo-mcp",
+      "args": [],
+      "env": {
+        "GENIFFY_PROJECT_SPACE": "memora_studio1",
+        "MEMORA_PROJECT_ID": "memora_studio1"
+      },
+      "type": "stdio"
+    }
+  }
+}

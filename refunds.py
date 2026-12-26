@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 from ledger import LedgerDB
@@ -25,7 +26,10 @@ def calculate_fee_rebate_paise(refund_paise: int, fee_bps: int) -> int:
     """Compute platform fee rebate in paise for the given basis points."""
     if fee_bps < 0:
         raise ValueError("fee_bps must be non-negative.")
-    return int(float(refund_paise * fee_bps) / 10000.0)
+    rebate = (Decimal(refund_paise) * Decimal(fee_bps) / Decimal(10000)).quantize(
+        Decimal("1"), rounding=ROUND_HALF_UP
+    )
+    return int(rebate)
 
 
 class RefundProcessor:
@@ -48,6 +52,7 @@ class RefundProcessor:
 
         conn = self.ledger.connect()
         try:
+            conn.execute("BEGIN IMMEDIATE")
             existing = conn.execute(
                 "SELECT status FROM refunds WHERE refund_id = ?",
                 (req.refund_id,),
@@ -88,5 +93,8 @@ class RefundProcessor:
             )
             conn.commit()
             return True
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             conn.close()

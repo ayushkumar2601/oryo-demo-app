@@ -1,0 +1,34 @@
+name: Oryo Dead-End Guardrail
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches-ignore: [main]
+
+jobs:
+  oryo-check:
+    name: Oryo Diff Guardrail
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Oryo CLI
+        run: pip install "git+https://github.com/ayushkumar2601/Oryo.git"
+
+      - name: Run Oryo Dead-End Guardrail
+        env:
+          GENIFFY_API_KEY: ${{ secrets.GENIFFY_API_KEY }}
+          GENIFFY_SPACE: ${{ secrets.GENIFFY_SPACE || 'memora_studio1' }}
+        run: |
+          BASE_REF="${GITHUB_BASE_REF:-main}"
+          git fetch origin "$BASE_REF" --depth=1 || true
+          oryo check --diff "origin/${BASE_REF}...HEAD" --format markdown
